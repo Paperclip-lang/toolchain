@@ -141,7 +141,10 @@ def package_payload(work, output, platform, name, manifest):
         "-C", work, "-cf", "-", platform,
     ]
     with subprocess.Popen(tar_command, stdout=subprocess.PIPE) as tar, archive.open("wb") as stream:
-        subprocess.run(["xz", "-T2", "-6"], stdin=tar.stdout, stdout=stream, check=True)
+        try:
+            subprocess.run(["xz", "-T2", "-6"], stdin=tar.stdout, stdout=stream, check=True)
+        finally:
+            tar.stdout.close()
         if tar.wait() != 0:
             raise RuntimeError(f"Could not archive the {platform} toolchain")
     if archive.stat().st_size > 63 * 1024 * 1024:
