@@ -16,6 +16,7 @@ PACKAGE_INPUTS = json.loads((ROOT / "packaging/inputs.json").read_text())
 WINDOWS_BINARIES = {
     "clang.exe", "clang-23.exe", "x86_64-w64-mingw32-clang.exe", "ld.lld.exe",
     "libLLVM-23.dll", "libclang-cpp.dll", "libc++.dll", "libunwind.dll", "llvm-ar.exe",
+    "mingw32-common.cfg", "x86_64-pc-windows-gnu.cfg", "x86_64-w64-windows-gnu.cfg",
 }
 
 
@@ -157,6 +158,7 @@ def main():
     parser = argparse.ArgumentParser(description="Build the two Paperclip toolchain packages.")
     parser.add_argument("--inputs", type=Path, default=ROOT / "inputs")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
+    parser.add_argument("--platform", choices=("all", "linux", "windows"), default="all")
     args = parser.parse_args()
     inputs = args.inputs.resolve()
     output = args.out.resolve()
@@ -164,10 +166,12 @@ def main():
     output.mkdir(parents=True)
     with tempfile.TemporaryDirectory(prefix=".toolchain-", dir=output.parent) as temp:
         work = Path(temp)
-        linux_tree(work, inputs)
-        windows_tree(work, inputs)
-        package_payload(work, output, "linux", "toolchain", "paperclip.json")
-        package_payload(work, output, "windows", "toolchain-windows-x64", "packaging/toolchain-windows-x64.json")
+        if args.platform in ("all", "linux"):
+            linux_tree(work, inputs)
+            package_payload(work, output, "linux", "toolchain", "paperclip.json")
+        if args.platform in ("all", "windows"):
+            windows_tree(work, inputs)
+            package_payload(work, output, "windows", "toolchain-windows-x64", "packaging/toolchain-windows-x64.json")
 
 
 if __name__ == "__main__":
