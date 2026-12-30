@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "name": "toolchain",
+  "version": "23.1.8",
+  "license": "Apache-2.0",
+  "description": "Clang, LLD and native C runtimes for Paper on Linux and Windows x64.",
+  "repository": "https://github.com/Paperclip-lang/toolchain",
+  "bin": {
+    "paper-clang": {
+      "linux": "./bin/paper-clang",
+      "win32": "./bin/paper-clang.cmd"
+    }
+  },
+  "files": ["bin", "lib", "payload", "LICENSE", "README.md"],
+  "dependencies": {
+    "toolchain-windows-x64": "23.1.8"
+  }
+}

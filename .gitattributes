@@ -1,0 +1,3 @@
+*.xz binary
+/bin/paper-clang text eol=lf
+/bin/paper-clang.cmd text eol=crlf

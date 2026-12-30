@@ -1,0 +1,17 @@
+{
+  "linux": ["https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz", "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be"],
+  "windows": ["https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip", "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797"],
+  "sysroot": {
+    "libc6": ["https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.39-0ubuntu8.14_amd64.deb", "d8a19cfaa7f524f8027ba84763c984c2ca1667cc73f22c8bf9b9f8160e1019b6"],
+    "libc6-dev": ["https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6-dev_2.39-0ubuntu8.14_amd64.deb", "1ee6a7cef6d2ee9afb84dad70f68723ec749110503d0ea70485beec2d1487d54"],
+    "linux-libc-dev": ["https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-libc-dev_6.8.0-163.163_amd64.deb", "6d0ad16587ae547de7a777b27e41ad0f90e981c36e6cf9b5b99da8714d032834"],
+    "libgcc-13-dev": ["https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13/libgcc-13-dev_13.3.0-6ubuntu2~24.04.2_amd64.deb", "577669ab6c521d0b874575d0a680b716cbc8bbdcd03840551c61fe249a4b7b4c"],
+    "libgcc-s1": ["https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.2_amd64.deb", "7f73898296df2842701361260233d9938c7d3b4a8bbdf358db315ad7f156f193"],
+    "libssl-dev": ["https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl-dev_3.0.13-0ubuntu3.18_amd64.deb", "a45c99ce55d665a421ad64762bd9d764c6036e0c88fe8355108522497989e74e"]
+  },
+  "notices": {
+    "gcc-13-base": ["https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-13/gcc-13-base_13.3.0-6ubuntu2~24.04.2_amd64.deb", "caa8801348b2db39a319bc4dcbe979aa1974b61de5a4cd7adc806501168917b6"],
+    "gcc-14-base": ["https://archive.ubuntu.com/ubuntu/pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.2_amd64.deb", "321fb3847214e0995bd59b833993bc6295cf9c9019eaeb09d31b540e12c7c69a"],
+    "libssl3t64": ["https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_amd64.deb", "c2c941886904b537c1ce781eb0f6a4ff212c57daa699a1c721863693422049b9"]
+  }
+}

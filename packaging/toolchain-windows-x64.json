@@ -1,0 +1,14 @@
+{
+  "manifestVersion": 1,
+  "name": "toolchain-windows-x64",
+  "version": "23.1.8",
+  "license": "Apache-2.0",
+  "description": "Windows x64 Clang, LLD and MinGW-w64 UCRT sysroot for the Paper toolchain.",
+  "repository": "https://github.com/Paperclip-lang/toolchain",
+  "bin": {
+    "paper-clang": {
+      "win32": "./bin/paper-clang.cmd"
+    }
+  },
+  "files": ["bin", "lib", "payload", "LICENSE", "README.md"]
+}
