@@ -61,15 +61,15 @@ jobs:
           prefix="$RUNNER_TEMP/openssl"
           (
             cd openssl-source
-            CC="$(xcrun --find clang)" perl Configure "$OPENSSL_TARGET" no-shared no-tests +              --prefix="$prefix" --libdir=lib
+            CC="$(xcrun --find clang)" perl Configure "$OPENSSL_TARGET" no-shared no-tests --prefix="$prefix" --libdir=lib
             make -j"$(sysctl -n hw.ncpu)" build_libs
             make install_dev
           )
-          python scripts/build.py --platform "$PLATFORM" --openssl-root "$prefix" +            --openssl-license openssl-source/LICENSE.txt
+          python scripts/build.py --platform "$PLATFORM" --openssl-root "$prefix" --openssl-license openssl-source/LICENSE.txt
           tar -xJf "dist/toolchain-$PLATFORM/payload/$PLATFORM.tar.xz" -C "$RUNNER_TEMP"
           printf '%s\n' '#include <openssl/ssl.h>' 'int main(void) { return OPENSSL_init_ssl(0, 0) != 1; }' > "$RUNNER_TEMP/smoke.c"
           tools="$RUNNER_TEMP/$PLATFORM"
-          "$tools/bin/clang" -I"$tools/openssl/include" "$RUNNER_TEMP/smoke.c" +            "$tools/openssl/lib/libssl.a" "$tools/openssl/lib/libcrypto.a" -o "$RUNNER_TEMP/smoke"
+          "$tools/bin/clang" -I"$tools/openssl/include" "$RUNNER_TEMP/smoke.c" "$tools/openssl/lib/libssl.a" "$tools/openssl/lib/libcrypto.a" -o "$RUNNER_TEMP/smoke"
           "$RUNNER_TEMP/smoke"
       - uses: actions/upload-artifact@v4
         with:

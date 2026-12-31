@@ -6,7 +6,6 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -33,8 +32,16 @@ def fetch(directory, source):
     if not target.exists():
         temporary = target.with_suffix(target.suffix + ".download")
         try:
-            with urllib.request.urlopen(url, timeout=90) as response, temporary.open("wb") as stream:
-                shutil.copyfileobj(response, stream)
+            command = ["curl", "--fail", "--location", "--silent", "--show-error", "--retry", "2",
+                       "--max-time", "180", "--output", temporary]
+            sources = [url]
+            if url.startswith(("https://archive.ubuntu.com/ubuntu/pool/", "https://ports.ubuntu.com/ubuntu-ports/pool/")):
+                sources.append("https://snapshot.ubuntu.com/ubuntu/20261230T000000Z/pool/" + url.split("/pool/", 1)[1])
+            for candidate in sources:
+                if subprocess.run([*command, candidate]).returncode == 0:
+                    break
+            else:
+                raise RuntimeError(f"Could not download {url}")
             if sha256(temporary) != digest:
                 raise ValueError(f"Checksum mismatch: {url}")
             temporary.rename(target)
