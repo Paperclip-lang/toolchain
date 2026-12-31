@@ -1,0 +1,16 @@
+{
+  "linux": ["https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-aarch64.tar.xz", "8285046ceb5fb848bcdb8db2bdaef075725453b128ab339f8d4498140dd62eb5"],
+  "sysroot": {
+    "libc6": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6_2.39-0ubuntu8.14_arm64.deb", "c19b04f568eb86e020b2f5e6726e4c6a28409855fbc0eacd9bdaa9e43be92c2c"],
+    "libc6-dev": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6-dev_2.39-0ubuntu8.14_arm64.deb", "eea9ddd3a14d97656893ff2c34116e7f9e0931b272eb92147f7d805b7d9b15da"],
+    "linux-libc-dev": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/l/linux/linux-libc-dev_6.8.0-163.163_arm64.deb", "f9fcfa6fb2aad3197ddd741f58e0103abd2927433633e8016ad1548f0a1e6242"],
+    "libgcc-13-dev": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-13/libgcc-13-dev_13.3.0-6ubuntu2~24.04.2_arm64.deb", "adca1bc1b7e050e438768a0d5c3c1ceee1823ae7d9ee2e1ec1ae98255a943eeb"],
+    "libgcc-s1": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-14/libgcc-s1_14.2.0-4ubuntu2~24.04.2_arm64.deb", "4523d90c86019f5c8c2306694e9406af7e52c77b4ec49712e6a289206bbfd26f"],
+    "libssl-dev": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/o/openssl/libssl-dev_3.0.13-0ubuntu3.18_arm64.deb", "41afe6daff79a70fc920829f5eff00e8e116c43905c7511d8649138a41c5433b"]
+  },
+  "notices": {
+    "gcc-13-base": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-13/gcc-13-base_13.3.0-6ubuntu2~24.04.2_arm64.deb", "0c97aa675e7583ec57ec03d2645a24835e31ba11dd433d8980836d9c4c552232"],
+    "gcc-14-base": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gcc-14/gcc-14-base_14.2.0-4ubuntu2~24.04.2_arm64.deb", "dc4d9e2f176ecaf3ee801ba3e34a8ebb8b2e0e832c4157cb8fdc970243b588aa"],
+    "libssl3t64": ["https://ports.ubuntu.com/ubuntu-ports/pool/main/o/openssl/libssl3t64_3.0.13-0ubuntu3.18_arm64.deb", "c32cf1b23fd72bce119ddd73f742cbc988fab9cb72d183b6838f53e022eb0e61"]
+  }
+}

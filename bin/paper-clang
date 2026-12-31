@@ -1,4 +1,11 @@
 #!/bin/sh
 set -eu
-launcher=$(readlink -f -- "$0")
+launcher=$0
+while [ -L "$launcher" ]; do
+  target=$(readlink "$launcher")
+  case "$target" in
+    /*) launcher=$target ;;
+    *) launcher=$(dirname "$launcher")/$target ;;
+  esac
+done
 exec node "$(dirname -- "$launcher")/../lib/cli.mjs" "$@"

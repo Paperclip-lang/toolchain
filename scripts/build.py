@@ -13,6 +13,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE_INPUTS = json.loads((ROOT / "packaging/inputs.json").read_text())
+ARM_INPUTS = json.loads((ROOT / "packaging/linux-arm64-inputs.json").read_text())
+MANIFEST = json.loads((ROOT / "paperclip.json").read_text())
 WINDOWS_BINARIES = {
     "clang.exe", "clang-23.exe", "x86_64-w64-mingw32-clang.exe", "ld.lld.exe",
     "libLLVM-23.dll", "libclang-cpp.dll", "libc++.dll", "libunwind.dll", "llvm-ar.exe",
@@ -43,14 +45,16 @@ def fetch(directory, source):
     return target
 
 
-def linux_tree(work, inputs):
+def linux_tree(work, inputs, platform):
+    packages = ARM_INPUTS if platform == "linux-arm64" else PACKAGE_INPUTS
+    triple = "aarch64-linux-gnu" if platform == "linux-arm64" else "x86_64-linux-gnu"
     original = work / "llvm"
     original.mkdir()
-    with tarfile.open(fetch(inputs, PACKAGE_INPUTS["linux"])) as archive:
+    with tarfile.open(fetch(inputs, packages["linux"])) as archive:
         archive.extractall(original, filter="data")
     release, = original.iterdir()
 
-    linux = work / "linux"
+    linux = work / platform
     for subdir in ("bin", "lib/clang/23", "licenses", "openssl/include/openssl", "openssl/lib", "sysroot"):
         (linux / subdir).mkdir(parents=True)
     for source, target in (
@@ -64,13 +68,13 @@ def linux_tree(work, inputs):
     shutil.copytree(release / "lib/clang/23/include", linux / "lib/clang/23/include", symlinks=True)
 
     sysroot = linux / "sysroot"
-    for package in PACKAGE_INPUTS["sysroot"].values():
+    for package in packages["sysroot"].values():
         subprocess.run(["dpkg-deb", "-x", fetch(inputs, package), sysroot], check=True)
     for package in ("libc6", "linux-libc-dev"):
         shutil.copyfile(sysroot / "usr/share/doc" / package / "copyright", linux / "licenses" / (package + ".txt"))
 
     notices = work / "notices"
-    for name, package in PACKAGE_INPUTS["notices"].items():
+    for name, package in packages["notices"].items():
         subprocess.run(["dpkg-deb", "-x", fetch(inputs, package), notices], check=True)
         shutil.copyfile(notices / "usr/share/doc" / name / "copyright", linux / "licenses" / (name + ".txt"))
 
@@ -80,23 +84,38 @@ def linux_tree(work, inputs):
             path.symlink_to("usr/" + name, target_is_directory=True)
 
     include = sysroot / "usr/include"
-    for source in (include / "openssl", include / "x86_64-linux-gnu/openssl"):
+    for source in (include / "openssl", include / triple / "openssl"):
         shutil.copytree(source, linux / "openssl/include/openssl", dirs_exist_ok=True)
     for library in ("libssl.a", "libcrypto.a"):
-        shutil.copyfile(sysroot / "usr/lib/x86_64-linux-gnu" / library, linux / "openssl/lib" / library)
+        shutil.copyfile(sysroot / "usr/lib" / triple / library, linux / "openssl/lib" / library)
     (linux / "bin/clang.cfg").write_text(
         "--sysroot=<CFGDIR>/../sysroot\n"
-        "--gcc-install-dir=<CFGDIR>/../sysroot/usr/lib/gcc/x86_64-linux-gnu/13\n"
+        f"--gcc-install-dir=<CFGDIR>/../sysroot/usr/lib/gcc/{triple}/13\n"
         "-fuse-ld=lld\n"
     )
     subprocess.run([linux / "bin/clang", "--version"], check=True)
-    smoke = work / "smoke"
+    smoke = work / (platform + "-smoke")
     subprocess.run(
         [linux / "bin/clang", "-x", "c", "-", "-o", smoke],
         input=b'#include <stdio.h>\nint main(void) { puts("Paper toolchain"); }\n',
         check=True,
     )
     subprocess.run([smoke], check=True)
+    shutil.rmtree(original)
+    shutil.rmtree(notices)
+
+
+def macos_tree(work, platform, openssl, license_path):
+    tree = work / platform
+    (tree / "bin").mkdir(parents=True)
+    driver = tree / "bin/clang"
+    driver.write_text('#!/bin/sh\nexec /usr/bin/xcrun --sdk macosx clang "$@"\n')
+    driver.chmod(0o755)
+    shutil.copytree(openssl / "include" / "openssl", tree / "openssl/include/openssl")
+    (tree / "openssl/lib").mkdir()
+    for name in ("libssl.a", "libcrypto.a"):
+        shutil.copyfile(openssl / "lib" / name, tree / "openssl/lib" / name)
+    shutil.copyfile(license_path, tree / "openssl/LICENSE.txt")
 
 
 def windows_tree(work, inputs):
@@ -125,7 +144,7 @@ def windows_tree(work, inputs):
             raise ValueError(f"Missing Windows tool: {executable}")
 
 
-def package_payload(work, output, platform, name, manifest):
+def package_payload(work, output, platform, name, bin_os):
     package = output / name
     payload = package / "payload"
     payload.mkdir(parents=True)
@@ -134,11 +153,16 @@ def package_payload(work, output, platform, name, manifest):
     (package / "bin/paper-clang").chmod(0o755)
     for file in ("LICENSE", "README.md"):
         shutil.copyfile(ROOT / file, package / file)
-    shutil.copyfile(ROOT / manifest, package / "paperclip.json")
+    manifest = dict(MANIFEST)
+    if name != "toolchain":
+        manifest["name"] = name
+        manifest["bin"] = {"paper-clang": {bin_os: MANIFEST["bin"]["paper-clang"][bin_os]}}
+        del manifest["dependencies"]
+    (package / "paperclip.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
     archive = payload / (platform + ".tar.xz")
     tar_command = [
-        "tar", "--sort=name", "--mtime=@0", "--numeric-owner", "--owner=0", "--group=0",
+        shutil.which("gtar") or "tar", "--sort=name", "--mtime=@0", "--numeric-owner", "--owner=0", "--group=0",
         "-C", work, "-cf", "-", platform,
     ]
     with subprocess.Popen(tar_command, stdout=subprocess.PIPE) as tar, archive.open("wb") as stream:
@@ -155,10 +179,12 @@ def package_payload(work, output, platform, name, manifest):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build the two Paperclip toolchain packages.")
+    parser = argparse.ArgumentParser(description="Build Paperclip toolchain packages.")
     parser.add_argument("--inputs", type=Path, default=ROOT / "inputs")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
-    parser.add_argument("--platform", choices=("all", "linux", "windows"), default="all")
+    parser.add_argument("--platform", choices=("all", "linux", "windows", "linux-arm64", "macos-arm64", "macos-x64"), default="all")
+    parser.add_argument("--openssl-root", type=Path)
+    parser.add_argument("--openssl-license", type=Path)
     args = parser.parse_args()
     inputs = args.inputs.resolve()
     output = args.out.resolve()
@@ -167,11 +193,19 @@ def main():
     with tempfile.TemporaryDirectory(prefix=".toolchain-", dir=output.parent) as temp:
         work = Path(temp)
         if args.platform in ("all", "linux"):
-            linux_tree(work, inputs)
-            package_payload(work, output, "linux", "toolchain", "paperclip.json")
+            linux_tree(work, inputs, "linux")
+            package_payload(work, output, "linux", "toolchain", "linux")
         if args.platform in ("all", "windows"):
             windows_tree(work, inputs)
-            package_payload(work, output, "windows", "toolchain-windows-x64", "packaging/toolchain-windows-x64.json")
+            package_payload(work, output, "windows", "toolchain-windows-x64", "win32")
+        if args.platform == "linux-arm64":
+            linux_tree(work, inputs, args.platform)
+            package_payload(work, output, args.platform, "toolchain-linux-arm64", "linux")
+        if args.platform.startswith("macos-"):
+            if not args.openssl_root or not args.openssl_license:
+                parser.error("macOS packaging requires --openssl-root and --openssl-license")
+            macos_tree(work, args.platform, args.openssl_root, args.openssl_license)
+            package_payload(work, output, args.platform, "toolchain-" + args.platform, "darwin")
 
 
 if __name__ == "__main__":

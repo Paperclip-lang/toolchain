@@ -1,0 +1,79 @@
+name: Build Paper toolchains
+
+on:
+  pull_request:
+  push:
+    branches: [main, feature/native-toolchains]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: all
+          - runner: ubuntu-24.04-arm
+            platform: linux-arm64
+          - runner: macos-15
+            platform: macos-arm64
+            openssl-target: darwin64-arm64-cc
+          - runner: macos-15-intel
+            platform: macos-x64
+            openssl-target: darwin64-x86_64-cc
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Linux and Windows toolchain packages
+        if: runner.os == 'Linux'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          python scripts/build.py --platform "$PLATFORM"
+      - name: Check out OpenSSL
+        if: runner.os == 'macOS'
+        uses: actions/checkout@v4
+        with:
+          repository: openssl/openssl
+          ref: 8cf17aaeb4599f8af87fefd810b5b5fee90fe69e
+          path: openssl-source
+          persist-credentials: false
+      - name: Build the macOS toolchain package
+        if: runner.os == 'macOS'
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          OPENSSL_TARGET: ${{ matrix.openssl-target }}
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+        run: |
+          command -v gtar >/dev/null || brew install gnu-tar
+          command -v xz >/dev/null || brew install xz
+          export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+          prefix="$RUNNER_TEMP/openssl"
+          (
+            cd openssl-source
+            CC="$(xcrun --find clang)" perl Configure "$OPENSSL_TARGET" no-shared no-tests +              --prefix="$prefix" --libdir=lib
+            make -j"$(sysctl -n hw.ncpu)" build_libs
+            make install_dev
+          )
+          python scripts/build.py --platform "$PLATFORM" --openssl-root "$prefix" +            --openssl-license openssl-source/LICENSE.txt
+          tar -xJf "dist/toolchain-$PLATFORM/payload/$PLATFORM.tar.xz" -C "$RUNNER_TEMP"
+          printf '%s\n' '#include <openssl/ssl.h>' 'int main(void) { return OPENSSL_init_ssl(0, 0) != 1; }' > "$RUNNER_TEMP/smoke.c"
+          tools="$RUNNER_TEMP/$PLATFORM"
+          "$tools/bin/clang" -I"$tools/openssl/include" "$RUNNER_TEMP/smoke.c" +            "$tools/openssl/lib/libssl.a" "$tools/openssl/lib/libcrypto.a" -o "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0

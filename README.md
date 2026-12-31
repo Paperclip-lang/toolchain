@@ -1,13 +1,13 @@
 # Paper toolchain
 
-Clang and LLD 23.1.8 with native C headers and runtime libraries for Linux and Windows x64. Paper installs `toolchain` as a dependency. To install the driver on its own:
+Toolchain package revision 23.1.9 supports Linux x64 and ARM64, Windows x64, Apple Silicon and Intel macOS. Paper installs `toolchain` as a dependency. To install the driver on its own:
 
 ```sh
 paperclip install -g toolchain
 paper-clang --version
 ```
 
-The Linux payload includes the Ubuntu 24.04 glibc sysroot and static OpenSSL development libraries. The Windows payload uses LLVM-MinGW with UCRT. This toolchain targets native C builds, including Paper's C backend. Node.js 20+ and the system `tar` command are needed to unpack the selected payload into the user cache. On Linux, the Clang executable runs on x86-64 glibc systems with libstdc++, zlib and zstd available.
+The Linux payloads include Clang and LLD 23.1.8, the Ubuntu 24.04 glibc sysroot and static OpenSSL for their architecture. The Windows payload uses LLVM-MinGW with UCRT. The macOS payloads include static OpenSSL and invoke Apple Clang with the SDK installed by Xcode Command Line Tools. The standalone `paper-clang` command uses Node.js 20+ and system `tar`. The native Paper runner uses the payload directly. Linux hosts need libstdc++, zlib and zstd.
 
 ## Build the packages
 
@@ -17,7 +17,9 @@ On Linux with Python 3.12+, GNU tar, xz and dpkg-deb:
 python3 scripts/build.py --inputs inputs --out dist
 ```
 
-The script downloads and verifies the inputs listed in [inputs.json](packaging/inputs.json). It creates two directories for the Paperclip registry publisher, each below the registry's 64 MiB archive limit. Publish `dist/toolchain-windows-x64` before `dist/toolchain` so Paperclip can resolve the dependency.
+The default build creates the two x64 Linux and Windows packages. On a Linux ARM64 host, use `--platform linux-arm64` with the pinned [ARM64 inputs](packaging/linux-arm64-inputs.json). The macOS jobs build static OpenSSL and pass its installation and license to `--platform macos-arm64` or `--platform macos-x64` using `--openssl-root` and `--openssl-license`. Building a macOS payload uses GNU tar and xz.
+
+The [build workflow](.github/workflows/build.yml) uploads the package directories as artifacts. Publish the four platform dependencies before `toolchain` so Paperclip can resolve the graph. Every archive fits the registry's 64 MiB limit.
 
 ## Licenses and sources
 
